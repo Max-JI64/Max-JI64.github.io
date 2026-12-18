@@ -1,7 +1,7 @@
 import { getCollection } from "astro:content";
 import type { APIRoute } from "astro";
 
-const staticPaths = ["/", "/notes/", "/projects/", "/experiences/", "/about/"];
+const staticPaths = ["/", "/notes/", "/projects/", "/experiences/", "/about/", "/retrospective/"];
 
 const escapeXml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 const toDate = (date: Date) => date.toISOString().slice(0, 10);
