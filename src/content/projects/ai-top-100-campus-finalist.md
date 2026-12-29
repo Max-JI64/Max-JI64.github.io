@@ -1,13 +1,13 @@
 ---
 title: "AI TOP 100 CAMPUS 본선 진출 - 제한 시간형 분석 프롬프트 설계"
-description: "비정형 자료를 제한 시간 안에 풀기 위해 계획 수립과 문제 실행을 분리하고, 도구 선택·중단 기준·검증 절차를 프롬프트에 명시한 경험입니다."
-organization: "AI TOP 100 CAMPUS"
-kind: "대회 경험"
+description: "제한 시간 안에 비정형 자료를 분석하기 위해 계획 수립과 문제 풀이를 분리하고, 도구 선택과 중단 기준, 검증 절차를 프롬프트에 명시했습니다."
+category: "AI 분석 대회"
 publishedAt: 2026-09-01
 updatedAt: 2026-09-01
-startedAt: 2026-03-14
-endedAt: 2026-04-04
-roles: ["프롬프트 엔지니어링", "AI 분석 워크플로 설계", "Human-in-the-loop"]
+period: "2026. 03. 14. - 2026. 04. 04."
+role: "개인 참가, 분석 계획 및 실행 프롬프트 설계"
+stack: ["Claude Code", "Gemini", "Python"]
+outcome: "본선 진출"
 keywords: ["AI TOP 100", "프롬프트 엔지니어링", "LLM", "Python", "비정형 데이터", "Human-in-the-loop", "분석 계획", "본선 진출"]
 thumbnail: "/experiences/ai-top-100-campus/ai-top-100-main.jpeg"
 homeRecent: false
@@ -74,8 +74,8 @@ Python 실행, 데이터 분석, 답안 도출은 절대 하지 않습니다.
     <small>원문 그대로</small>
   </summary>
   <div class="prompt-source-content">
-    <iframe src="/experiences/ai-top-100-campus-finalist/prompts/planning/" title="AI TOP 100 분석 계획 수립 프롬프트 전문" loading="lazy"></iframe>
-    <p><a href="/experiences/ai-top-100-campus-finalist/prompts/planning/" target="_blank" rel="noopener noreferrer">전문을 새 창에서 열기 →</a></p>
+    <iframe src="/projects/ai-top-100-campus-finalist/prompts/planning/" title="AI TOP 100 분석 계획 수립 프롬프트 전문" loading="lazy"></iframe>
+    <p><a href="/projects/ai-top-100-campus-finalist/prompts/planning/" target="_blank" rel="noopener noreferrer">전문을 새 창에서 열기 →</a></p>
   </div>
 </details>
 
@@ -142,8 +142,8 @@ plan.md의 [문항 N] 계획에 따라 진행해줘.
     <small>원문 그대로</small>
   </summary>
   <div class="prompt-source-content">
-    <iframe src="/experiences/ai-top-100-campus-finalist/prompts/execution/" title="AI TOP 100 문제 풀이 지시 프롬프트 전문" loading="lazy"></iframe>
-    <p><a href="/experiences/ai-top-100-campus-finalist/prompts/execution/" target="_blank" rel="noopener noreferrer">전문을 새 창에서 열기 →</a></p>
+    <iframe src="/projects/ai-top-100-campus-finalist/prompts/execution/" title="AI TOP 100 문제 풀이 지시 프롬프트 전문" loading="lazy"></iframe>
+    <p><a href="/projects/ai-top-100-campus-finalist/prompts/execution/" target="_blank" rel="noopener noreferrer">전문을 새 창에서 열기 →</a></p>
   </div>
 </details>
 
