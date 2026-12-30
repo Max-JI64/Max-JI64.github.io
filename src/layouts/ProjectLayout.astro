@@ -1,16 +1,21 @@
 ---
+import type { MarkdownHeading } from "astro";
 import BaseLayout from "./BaseLayout.astro";
 import ContentToc from "../components/ContentToc.astro";
 
-const { entry, Content, headings = [] } = Astro.props;
+const { entry, Content } = Astro.props;
+const headings: MarkdownHeading[] = Astro.props.headings ?? [];
 const hasHeroImage = Boolean(entry.data.heroImage);
 const isWeatherProject = entry.id === "2026-weather-big-data-contest";
 const isFinanceProject = entry.id === "2026-finance-ai-challenge-buteomai";
 const isUpstageProject = entry.id === "upstage-harness-engineering-skillthon";
 const isMolipProject = entry.id === "molip-ai-daily-planner";
 const isSeongnamProject = entry.id === "2025-seongnam-public-data-contest";
+const cases = isWeatherProject || isSeongnamProject
+  ? headings.filter(({ depth, text }) => depth === 3 && /^구현 사례 \d+\./.test(text))
+  : [];
 const tocHeadings = isWeatherProject || isFinanceProject || isUpstageProject || isMolipProject || isSeongnamProject
-  ? headings.filter((heading: { depth: number }) => heading.depth === 2)
+  ? headings.filter((heading) => heading.depth === 2 || cases.includes(heading))
   : [];
 const structuredData = {
   "@context": "https://schema.org",
@@ -53,9 +58,51 @@ const structuredData = {
       )}
     </header>
     {entry.data.thumbnail && !hasHeroImage && <img class="content-cover" src={entry.data.thumbnail} alt={`${entry.data.title} 대표 이미지`} />}
+    {cases.length > 0 && (
+      <nav class="implementation-links" aria-label="구현 사례 바로가기">
+        <strong>구현 사례 바로가기</strong>
+        {cases.map(({ slug, text }) => <a href={`#${slug}`}>{text.replace(/^구현 사례 /, "")}</a>)}
+      </nav>
+    )}
     <div class:list={["content-body-shell", { "content-body-shell-with-toc": tocHeadings.length > 0 }]}>
       <ContentToc headings={tocHeadings} />
       <div class="prose document-surface"><Content /></div>
     </div>
   </article>
 </BaseLayout>
+
+<script>
+  document.querySelectorAll<HTMLElement>(".implementation-details pre").forEach((pre) => {
+    const code = pre.querySelector("code");
+    if (!code) return;
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "code-toolbar";
+    const language = document.createElement("span");
+    language.textContent = pre.dataset.language || "코드";
+    const status = document.createElement("span");
+    status.setAttribute("role", "status");
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "코드 복사";
+    toolbar.append(language, status, copy);
+    pre.before(toolbar);
+
+    let reset: number;
+    copy.addEventListener("click", async () => {
+      window.clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? "");
+        status.textContent = "복사 완료";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        status.textContent = "선택한 코드를 직접 복사해 주세요.";
+      }
+      reset = window.setTimeout(() => { status.textContent = ""; }, 3500);
+    });
+  });
+</script>

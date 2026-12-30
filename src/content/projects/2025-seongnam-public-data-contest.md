@@ -61,9 +61,47 @@ repository: "https://github.com/Seungwoo-JI64/Seongnam_publicdata_2025"
 
 ## 29개 변수를 5개 상권 특성으로 축약하기
 
-요일별 매출은 평일과 주말로, 시간대별 매출은 주간, 저녁과 야간으로 재구성했다. 분포의 왜도와 첨도가 큰 서비스업, 소매업과 음식업 점포 수에는 `log(1+x)` 변환을 적용했다. 업종별 10대 매출 비율은 변수별 KMO 점검 뒤 제외하고 나머지 연령대 비율을 다시 계산했다. 단위가 다른 변수는 평균 0, 표준편차 1로 표준화했다.
+요일별 매출은 평일과 주말로, 시간대별 매출은 주간, 저녁과 야간으로 재구성했다. 분포의 왜도와 첨도가 큰 서비스업, 소매업과 음식업 점포 수에는 `log(1+x)` 변환을 적용했다. 단위가 다른 변수는 평균 0, 표준편차 1로 표준화했다.
 
-최종 29개 변수의 중복 정보를 줄이기 위해 탐색적 요인분석을 수행했다. 다섯 번째 요인에서 누적 설명 분산이 처음 80%를 넘어 5개 요인을 선택했고, Varimax 회전과 절댓값 0.5 이상의 요인적재량을 중심으로 의미를 해석했다.
+### 구현 사례 1. 낮은 KMO와 연령대별 매출 비율 재계산
+
+상권별 소비 특성을 몇 가지 공통요인으로 묶을 수 있을지 확인하려고 변수 간 상관관계가 요인분석에 적합한지 나타내는 KMO를 계산했다. 전체 KMO가 0.423에 그쳐 변수별 값을 낮은 순으로 정렬했다.
+
+| KMO가 가장 낮은 세 변수 | 변수별 KMO |
+| --- | ---: |
+| 소매업 10대 매출 비율 | 0.152 |
+| 서비스업 10대 매출 비율 | 0.222 |
+| 음식업 40대 매출 비율 | 0.246 |
+
+가장 낮은 두 값이 모두 10대 매출 비율이었다. 세 업종에서 10대를 공통으로 제외하고, 상권별로 각 업종의 20대 이상 매출을 새 분모로 삼았다. 예를 들어 10대가 10%, 20대가 18%였다고 가정하면 재계산한 20대 비율은 18 ÷ 90 × 100으로 20%다. 이렇게 하면 업종마다 남은 연령대의 비율을 합쳤을 때 다시 100%가 된다.
+
+<details class="implementation-details">
+<summary>변수별 KMO와 서비스업 매출 비율을 계산한 Python 코드</summary>
+
+[공모전 분석 노트북](https://github.com/Seungwoo-JI64/Seongnam_publicdata_2025/blob/main/분석소스파일/분석소스파일.ipynb)의 1차, 2차 KMO 검정 부분에서 발췌했다. `temp1`은 업종별 연령대 비율을 모은 표로, 한 행이 상권 하나다. 소매업과 음식업에도 같은 행 단위 계산을 적용했다.
+
+```python
+kmo_all, kmo_model = calculate_kmo(scale_data)
+kmo_df = pd.DataFrame({
+    '변수명': scale_data.columns,
+    'KMO': kmo_all
+}).sort_values(by='KMO')
+print(kmo_df.head(10))
+
+cols_service = [
+    '서비스업-20대비율', '서비스업-30대비율', '서비스업-40대비율',
+    '서비스업-50대비율', '서비스업-60대이상비율'
+]
+subset_service = temp1[cols_service]
+row_sum_service = subset_service.sum(axis=1)
+normalized_service = subset_service.div(row_sum_service, axis=0) * 100
+```
+
+</details>
+
+변수를 다시 표준화한 뒤 전체 KMO는 <strong>0.423에서 0.475로</strong> 올랐다. 여전히 통상적인 판단 기준인 0.5를 밑돌았고, 상권 33개에 비해 남은 변수도 29개로 많았다. 이 때문에 요인점수는 시범 시장 후보의 특성을 탐색하고 비교하는 데만 사용했다.
+
+요인 수를 정하기 위해 회전 전 누적 설명 분산을 확인했다. 다섯 번째 요인에서 처음 80%를 넘어 5개 요인을 선택했다. 이어 Varimax 회전을 적용하고 절댓값 0.5 이상의 요인적재량을 중심으로 의미를 해석했다.
 
 <figure style="width: 80%; margin-inline: auto; text-align: center;">
   <img src="/projects/2025-seongnam-public-data-contest/analysis-workflow.png" alt="점포 수와 매출 비율 29개 변수를 탐색적 요인분석으로 5개 요인으로 줄인 뒤 K-means 군집분석으로 연결하는 흐름" width="2400" height="1350" loading="lazy" />
@@ -78,15 +116,59 @@ repository: "https://github.com/Seungwoo-JI64/Seongnam_publicdata_2025"
 | Fa4 | 고령층 대상 서비스업 중심 | 40대 중심 소비 |
 | Fa5 | 대규모 복합상권 | 소규모 상권 |
 
-KMO는 처음 0.423이었고 변수 조정 뒤에도 0.475였다. 통상적인 판단 기준인 0.5에 미치지 못했으므로, 요인 결과는 확정적인 상권 등급이 아니라 후보를 탐색하고 비교하는 기준으로만 사용했다.
-
 ## 33개 상권을 4개 군집으로 구분하기
 
-5개 요인 점수를 입력으로 K-means++ 군집분석을 수행했다. Elbow Method에서는 군집 수 3개와 4개가 후보였고, Silhouette Score와 해석 가능성을 함께 검토해 4개로 정했다.
+한 상권에서 여러 요인 점수가 동시에 높게 나왔다. 가장 높은 점수 하나로 상권을 분류하면 소비 시간대나 업종 구성의 차이를 놓칠 수 있어, 다섯 점수의 조합이 비슷한 상권을 K-means++로 묶었다.
+
+### 구현 사례 2. 군집 3개와 4개의 실루엣 점수 비교
+
+군집을 늘릴수록 군집 안의 상권들이 중심에 얼마나 더 가까워지는지 살펴보니, 그 변화가 완만해지는 지점은 3개와 4개 부근이었다. 두 후보를 비교하기 위해 각 상권이 이웃 군집보다 자기 군집에 얼마나 더 가까운지 나타내는 실루엣 점수를 확인했다.
+
+| 군집 수 | 평균 실루엣 점수 |
+| ---: | ---: |
+| 2 | 0.5452 |
+| 3 | 0.5554 |
+| 4 | 0.4725 |
+| 5 | 0.4310 |
+
+<strong>분리도는 3개에서 가장 높았다.</strong> 공모전에서는 4개로 나눈 결과를 채택하고, 각 군집의 요인점수 분포를 비교해 중장년층 소비가 두드러진 군집 3과 군집 0을 추가로 살폈다. 이 분석만으로는 군집을 3개로 나눴을 때보다 4개로 나눴을 때 정책 후보를 더 잘 고를 수 있다고 판단하기 어렵다.
+
+<details class="implementation-details">
+<summary>요인점수로 군집 수 2 ~ 9개를 비교한 Python 코드</summary>
+
+분석 노트북의 요인점수 계산과 실루엣 점수 비교 부분을 발췌했다. `fa`는 5개 요인으로 적합한 모형이다. 군집 수를 바꿀 때마다 초기화 방식과 난수 시드, 초기화 횟수를 동일하게 설정했다.
+
+```python
+factor_scores_df = pd.DataFrame(
+    fa.transform(scale_data),
+    columns=[f"FA{i+1}" for i in range(fa.n_factors)],
+    index=scale_data.index
+)
+data = factor_scores_df
+k_range = range(2, 10)
+silhouette_scores = []
+
+for k in k_range:
+    kmeans = KMeans(
+        n_clusters=k, random_state=42, n_init=10, init="k-means++"
+    )
+    cluster_labels = kmeans.fit_predict(data)
+    silhouette_avg = silhouette_score(data, cluster_labels)
+    silhouette_scores.append({
+        'k': k,
+        'silhouette_score': silhouette_avg
+    })
+
+silhouette_df = pd.DataFrame(silhouette_scores)
+```
+
+군집이 6개일 때 평균 점수는 0.4231, 7개는 0.3557, 8개는 0.3259, 9개는 0.3292였다.
+
+</details>
 
 <figure style="width: 80%; margin-inline: auto; text-align: center;">
   <img src="/projects/2025-seongnam-public-data-contest/cluster-validation.png" alt="Elbow Method와 실루엣 점수로 네 개 군집을 선택하고 군집별 상권 수를 확인한 결과" width="2400" height="1350" loading="lazy" />
-  <figcaption>Elbow Method와 실루엣 점수를 함께 비교해 군집 수를 4개로 정했다.</figcaption>
+  <figcaption>Elbow Method와 실루엣 점수 비교 결과, 최종 4개 군집에 속한 상권 수.</figcaption>
 </figure>
 
 | 군집 | 상권 수 | 해석 |
@@ -103,17 +185,51 @@ KMO는 처음 0.423이었고 변수 조정 뒤에도 0.475였다. 통상적인 �
 
 ## 시범 전통시장 4곳을 고른 기준
 
-고령층 소비 특성이 두드러진 군집 3의 전통시장 전체를 후보로 삼았다. 군집 0에서는 전통시장 가운데 Fa1 점수가 양수인 상권을 추가했다. 이 규칙으로 금호시장, 돌고래시장, 분당우성시장과 미래타운제2종합시장을 선정했다.
+고령층 소비 특성이 두드러진 군집 3의 상권 6곳 중 전통시장 3곳을 먼저 골랐다. 군집 0에도 중장년 여성의 생활용품 구매와 주간 소비가 함께 나타나는 전통시장이 있는지 살폈다.
+
+### 구현 사례 3. 요인점수로 돌고래시장을 추가한 기준
+
+군집 0에서는 <strong>Fa1이 양수이고 Fa2가 음수</strong>인 전통시장을 찾았다. 두 조건을 모두 충족한 돌고래시장이 네 번째 후보가 됐다. 군집 3의 전통시장에는 이 점수 조건을 적용하지 않았다.
+
+| 시장 | 군집 | Fa1 | Fa2 |
+| --- | ---: | ---: | ---: |
+| 금호시장 | 3 | 4.61 | 0.00 |
+| 분당우성시장 | 3 | 3.51 | 2.54 |
+| 미래타운제2종합시장 | 3 | 2.53 | 1.86 |
+| 돌고래시장 | 0 | 0.92 | -3.49 |
+
+<details class="implementation-details">
+<summary>군집별로 전통시장 후보를 추출한 Python 코드</summary>
+
+분석 노트북의 시범 상권 선정 부분에서 두 셀을 발췌했다. `store_clust`에는 상권 정보와 소수 둘째 자리까지 반올림한 요인점수, 군집 번호가 들어 있다.
+
+```python
+store_clust[
+    (store_clust["cluster"] == 3)
+    & (store_clust["상권종류"] == "전통시장")
+].sort_values(by="cluster")
+
+store_clust[
+    (store_clust["cluster"] == 0)
+    & (store_clust["FA1"] > 0)
+    & (store_clust["FA2"] < 0)
+    & (store_clust["상권종류"] == "전통시장")
+]
+```
+
+</details>
 
 <figure style="width: 80%; margin-inline: auto; text-align: center;">
-  <img src="/projects/2025-seongnam-public-data-contest/pilot-market-selection-rule.png" alt="군집 3의 전통시장과 군집 0에서 Fa1이 양수인 전통시장을 시범 상권 후보로 고른 규칙" width="2400" height="1350" loading="lazy" />
-  <figcaption>군집 번호만으로 결정하지 않고 상권 유형과 Fa1 방향을 함께 사용했다.</figcaption>
+  <img src="/projects/2025-seongnam-public-data-contest/pilot-market-selection-rule.png" alt="군집 3과 군집 0의 상권 위치, 군집 0의 조건 중 Fa1 양수만 표시된 발표 자료" width="2400" height="1350" loading="lazy" />
+  <figcaption>발표 자료에는 군집 0의 Fa1 조건만 표시했다. 실제 분석 코드와 보고서에는 Fa2가 음수라는 조건도 포함했다.</figcaption>
 </figure>
+
+후보를 고른 뒤 2024년 2분기 매출총액과 매출건수를 상권 유형별로 나눠 내림차순으로 순위를 매겼다. 전통시장 9곳 중 분당우성시장과 금호시장은 두 지표 모두 각각 1위와 9위였다. 같은 군집에 속해도 거래 규모가 크게 달라 점포 구성과 매출을 시장별로 함께 확인했다.
 
 | 시장 | 분석 자료에서 확인한 특성 |
 | --- | --- |
 | 금호시장 | 점포 수 220개로 분당구 9개 전통시장 중 가장 크지만 매출총액과 매출건수는 모두 9위 |
-| 돌고래시장 | 점포 수 112개의 중형 상권이며 소매업 점포가 많고 모든 업종에서 고령층 매출 비율이 높음 |
+| 돌고래시장 | 점포 수 112개로 소매업 점포가 많고 모든 업종에서 고령층 매출 비율이 높음. 매출총액 6위, 매출건수 3위 |
 | 분당우성시장 | 매출총액과 매출건수가 모두 1위이며 소매업에서 60대 이상 여성의 매출 비율이 높음 |
 | 미래타운제2종합시장 | 점포 수 39개로 가장 작지만 매출총액 3위, 매출건수 4위이며 소매업에서 60대 이상 여성 소비가 활발함 |
 
@@ -151,8 +267,8 @@ KMO는 처음 0.423이었고 변수 조정 뒤에도 0.475였다. 통상적인 �
       <p class="decision-log-eyebrow">해석 가능한 결과 만들기</p>
       <h3>계산이 끝난 EFA 결과를 그대로 사용하지 않았다</h3>
       <p><strong>상황</strong> 첫 탐색적 요인분석은 설명력이 낮고 요인의 의미도 불분명했다. 의미가 다른 변수들이 같은 방향으로 나타나거나 한 상권에서 여러 성격의 점수가 함께 높아, 계산은 완료됐지만 정책 후보를 설명하기 어려웠다.</p>
-      <p><strong>판단과 행동</strong> 오류 없이 실행됐다는 사실만으로 결과를 채택하지 않았다. KMO·설명력·요인적재량과 실제 상권 특성을 함께 확인하고 해석을 흐리는 변수를 정리해 EFA를 반복했다. 개별 상권을 요인 하나로 단정하지 않도록 최종 요인 점수에 군집분석을 연결했다.</p>
-      <p><strong>결과와 한계</strong> 29개 변수를 5개 요인으로 정리하고 분당구 33개 상권을 4개 군집으로 구분해 전통시장 4곳을 후보로 선정했다. 변수 제거와 요인 해석에는 분석자의 판단이 들어가므로 인과관계나 절대적인 상권 등급으로 확대하지 않는다.</p>
+      <p><strong>판단과 행동</strong> 어떤 변수들이 한 요인으로 묶였는지 적재량을 다시 읽고, 그 요인에 붙인 이름으로 실제 상권의 소비 패턴을 설명할 수 있는지 살폈다. 해석을 흐리는 변수를 정리하며 분석을 반복했다.</p>
+      <p><strong>결과와 한계</strong> 같은 군집에 속한 금호시장과 분당우성시장도 거래 규모는 크게 달랐다. 군집으로 후보를 좁힌 뒤에는 각 시장의 점포 구성과 매출을 다시 살펴야 하는 이유가 분명해졌다.</p>
     </article>
   </div>
 </details>

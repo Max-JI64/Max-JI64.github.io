@@ -306,6 +306,25 @@ h2 { margin-bottom: 0; font-size: clamp(29px, 3vw, 42px); font-weight: 850; lett
 .prose li + li { margin-top: 8px; }
 .prose pre { overflow-x: auto; padding: 19px; border-radius: 12px; background: var(--surface-muted); font-size: 14px; line-height: 1.65; }
 .prose pre code { padding: 0; background: transparent; color: var(--ink); }
+.implementation-links { display: grid; margin: 0 0 24px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 15px; }
+.implementation-links strong { margin-bottom: 6px; }
+.implementation-links a { display: flex; align-items: center; min-height: 44px; padding: 6px 0; color: var(--accent-ink); font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+.implementation-links a + a { border-top: 1px solid var(--line); }
+.implementation-links a:hover { text-decoration: underline; }
+:is(.weather-project-page, .seongnam-project-page) .prose h3 { scroll-margin-top: 96px; }
+.implementation-details { margin: 22px 0 32px; padding: 0 clamp(12px, 2vw, 20px); border: 1px solid color-mix(in srgb, var(--heading-accent) 30%, var(--line)); border-radius: 14px; overflow-wrap: anywhere; }
+.implementation-details > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 56px; padding: 14px 0; list-style: none; cursor: pointer; color: var(--ink); font-weight: 800; }
+.implementation-details > summary::-webkit-details-marker { display: none; }
+.implementation-details > summary::after { content: "열기"; color: var(--accent-ink); font-size: 13px; }
+.implementation-details[open] > summary::after { content: "닫기"; }
+.implementation-details[open] > summary { border-bottom: 1px solid var(--line); }
+.implementation-details .code-toolbar { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 6px 10px 6px 14px; border: 1px solid var(--line); border-radius: 10px 10px 0 0; background: var(--surface-muted); color: var(--ink-soft); font-size: 13px; }
+.code-toolbar span:first-child { margin-right: auto; font-weight: 800; text-transform: capitalize; }
+.code-toolbar button { flex: none; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--accent-ink); font: inherit; font-weight: 750; cursor: pointer; }
+.code-toolbar button:hover { border-color: var(--accent); }
+.implementation-details .code-toolbar + pre { margin-top: 0; border-radius: 0 0 10px 10px; }
+.implementation-details pre { padding: 15px; letter-spacing: normal; }
+.implementation-details pre code { color: inherit; font-size: inherit; }
 .prose blockquote { margin: 28px 0; padding: 2px 0 2px 18px; border-left: 3px solid var(--accent); color: var(--ink-soft); }
 .project-hero-with-media { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(250px, 0.72fr); align-items: center; gap: clamp(30px, 5vw, 62px); }
 .project-hero-with-media .project-hero-copy { min-width: 0; }
@@ -470,6 +489,7 @@ h2 { margin-bottom: 0; font-size: clamp(29px, 3vw, 42px); font-weight: 850; lett
 .content-toc nav { display: grid; }
 .content-toc-link { display: block; padding: 7px 9px 7px 12px; border-left: 2px solid transparent; color: var(--ink-soft); font-size: 12px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.42; transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease; }
 .content-toc-link:hover { background: var(--surface-muted); color: var(--ink); }
+.content-toc-child { margin-left: 12px; border-left-color: var(--line); font-weight: 550; }
 .content-toc-link[aria-current="location"] { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 62%, transparent); color: var(--accent-ink); font-weight: 850; }
 .content-toc-top { display: block; margin-top: 13px; padding: 12px 9px 0; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 12px; font-weight: 800; }
 .content-toc-top:hover { color: var(--accent); }
@@ -486,6 +506,7 @@ h2 { margin-bottom: 0; font-size: clamp(29px, 3vw, 42px); font-weight: 850; lett
 .footer-links a:hover { color: var(--accent); }
 
 @media (min-width: 1320px) {
+  .implementation-links { display: none; }
   .content-page.has-content-toc { width: min(calc(100% - 48px), 1450px); max-width: 1450px; }
   .content-page.has-content-toc :is(.content-hero, .content-cover) { width: min(100%, 1120px); }
   .content-page .content-body-shell-with-toc { display: grid; grid-template-areas: "content toc"; grid-template-columns: minmax(0, 1120px) 220px; align-items: start; justify-content: space-between; gap: 28px; }
